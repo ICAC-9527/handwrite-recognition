@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能手写数字识别系统 | Handwrite Recognition</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #1e2230;
+      --border: #2a2e3d;
+      --text: #e8eaf0;
+      --text-muted: #8b90a0;
+      --accent: #6c8eef;
+      --accent-2: #4fc3f7;
+      --accent-glow: rgba(108, 142, 239, 0.15);
+      --green: #4ade80;
+      --orange: #fbbf24;
+      --red: #f87171;
+      --radius: 12px;
+      --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* Hero */
+    .hero {
+      padding: 100px 0 70px;
+      text-align: center;
+      position: relative;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      width: 600px; height: 600px;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(108,142,239,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      background: var(--accent-glow);
+      border: 1px solid rgba(108, 142, 239, 0.3);
+      border-radius: 100px;
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #e8eaf0 0%, #6c8eef 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      position: relative;
+    }
+    .hero-sub {
+      font-size: 15px;
+      color: var(--accent-2);
+      font-family: var(--mono);
+      margin-bottom: 16px;
+    }
+    .hero p {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 620px;
+      margin: 0 auto 36px;
+      position: relative;
+    }
+    .hero-links { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; position: relative; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 24px;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5a7dd9; transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Sections */
+    section { padding: 60px 0; border-top: 1px solid var(--border); }
+    .section-title {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .section-desc { color: var(--text-muted); margin-bottom: 36px; font-size: 15px; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 18px;
+    }
+    .stat-card {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 18px;
+    }
+    .stat-number { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .stat-label { font-size: 13px; color: var(--text-muted); }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 22px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 14px;
+    }
+    .feature-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .feature-card p { font-size: 14px; color: var(--text-muted); }
+    .feature-card code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent-2);
+      background: rgba(79, 195, 247, 0.1);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* Model architecture */
+    .arch-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      overflow-x: auto;
+    }
+    .arch-layer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      border-left: 3px solid var(--accent);
+    }
+    .arch-layer:last-child { margin-bottom: 0; }
+    .arch-layer .layer-name { font-weight: 600; min-width: 140px; }
+    .arch-layer .layer-detail { color: var(--text-muted); font-family: var(--mono); font-size: 13px; }
+    .arch-arrow {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 18px;
+      margin: 2px 0;
+    }
+
+    /* Pipeline */
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .pipeline-step {
+      flex: 1;
+      min-width: 130px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      text-align: center;
+      position: relative;
+    }
+    .pipeline-step .step-icon { font-size: 22px; margin-bottom: 8px; }
+    .pipeline-step h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .pipeline-step p { font-size: 12px; color: var(--text-muted); }
+    .pipeline-step .step-num {
+      position: absolute;
+      top: -10px; left: -10px;
+      width: 24px; height: 24px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Code block */
+    .code-block {
+      background: #0d0f15;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-x: auto;
+      color: #c8d3f5;
+    }
+    .code-block .comment { color: #6b7390; }
+    .code-block .keyword { color: #c792ea; }
+    .code-block .string { color: #c3e88d; }
+    .code-block .number { color: #f78c6c; }
+    .code-block .func { color: #82aaff; }
+    .code-block .prompt { color: var(--green); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--surface); color: var(--accent); font-weight: 600; font-size: 13px; }
+    td { color: var(--text-muted); }
+    td code { font-family: var(--mono); color: var(--accent-2); font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Tech stack */
+    .tech-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .tech-tag {
+      padding: 8px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-size: 14px;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .tech-tag:hover { border-color: var(--accent); color: var(--accent); }
+    .tech-tag .tag-desc { color: var(--text-muted); font-size: 12px; margin-left: 4px; }
+
+    /* Mode cards */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .mode-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transition: border-color 0.2s;
+    }
+    .mode-card:hover { border-color: var(--accent); }
+    .mode-number {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: var(--mono);
+      margin-bottom: 8px;
+    }
+    .mode-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+    .mode-card p { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+    .mode-card .kbd-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kbd {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 3px 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--accent-2);
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 32px; }
+      .hero p { font-size: 15px; }
+      .pipeline { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Hero -->
+  <div class="hero">
+    <span class="hero-badge">CNN - MNIST - OpenCV</span>
+    <h1>智能手写数字识别系统</h1>
+    <div class="hero-sub">Handwrite Digit Recognition System</div>
+    <p>基于 TensorFlow/Keras 卷积神经网络与 OpenCV 图像处理构建，支持画板实时手写、图片批量识别、用户纠错增量学习，自适应黑白背景与去横线预处理。</p>
+    <div class="hero-links">
+      <a href="https://github.com/ICAC-9527/handwrite-recognition" class="btn btn-primary" target="_blank">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub 仓库
+      </a>
+      <a href="#features" class="btn btn-secondary">了解功能</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <section>
+    <h2 class="section-title">项目数据</h2>
+    <p class="section-desc">基于 MNIST 数据集训练的核心指标</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">99+</div>
+        <div class="stat-label">测试集准确率 (%)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">10</div>
+        <div class="stat-label">识别类别 (0-9)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">28&times;28</div>
+        <div class="stat-label">输入图像尺寸</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">~5min</div>
+        <div class="stat-label">模型训练时间</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">60K</div>
+        <div class="stat-label">MNIST 训练样本</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Three Modes -->
+  <section id="features">
+    <h2 class="section-title">三大功能模式</h2>
+    <p class="section-desc">程序启动后可选三种模式，覆盖训练、批量、实时全场景</p>
+    <div class="mode-grid">
+      <div class="mode-card">
+        <div class="mode-number">1</div>
+        <h3>批量识别图片</h3>
+        <p>自动扫描指定文件夹下所有图片（jpg/png/bmp），逐一识别并输出结果。<strong>自适应白底/黑底</strong>，支持<strong>去除作业本横线</strong>。</p>
+        <div class="kbd-list">
+          <span class="kbd">.jpg</span>
+          <span class="kbd">.png</span>
+          <span class="kbd">.bmp</span>
+          <span class="kbd">自适应背景</span>
+          <span class="kbd">去横线</span>
+        </div>
+      </div>
+      <div class="mode-card">
+        <div class="mode-number">2</div>
+        <h3>手写画布识别</h3>
+        <p>600&times;600 黑底画布，鼠标手绘白色数字，实时推理返回结果与置信度。支持<strong>纠错保存</strong>到 SQLite 数据库。</p>
+        <div class="kbd-list">
+          <span class="kbd">R - 识别</span>
+          <span class="kbd">C - 清除</span>
+          <span class="kbd">S - 纠错</span>
+          <span class="kbd">Q - 退出</span>
+        </div>
+      </div>
+      <div class="mode-card">
+        <div class="mode-number">3</div>
+        <h3>重新训练模型</h3>
+        <p>基于 MNIST 60K 训练集 + 数据增强，使用 CNN 训练轻量高精度模型。EarlyStopping + 动态学习率，几分钟完成。</p>
+        <div class="kbd-list">
+          <span class="kbd">数据增强</span>
+          <span class="kbd">EarlyStopping</span>
+          <span class="kbd">ReduceLR</span>
+          <span class="kbd">ModelCheckpoint</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Model Architecture -->
+  <section>
+    <h2 class="section-title">CNN 模型架构</h2>
+    <p class="section-desc">两层卷积 + 全连接分类，轻量但高精度，CPU 即可高效推理</p>
+    <div class="arch-diagram">
+      <div class="arch-layer">
+        <span class="layer-name">输入层</span>
+        <span class="layer-detail">Input(shape=28&times;28&times;1) &mdash; 灰度图，归一化到 [0,1]</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Conv2D + ReLU</span>
+        <span class="layer-detail">filters=32, kernel=3&times;3, activation=ReLU</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">MaxPooling2D</span>
+        <span class="layer-detail">pool=2&times;2 &mdash; 降维至 14&times;14</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Conv2D + ReLU</span>
+        <span class="layer-detail">filters=64, kernel=3&times;3, activation=ReLU</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">MaxPooling2D</span>
+        <span class="layer-detail">pool=2&times;2 &mdash; 降维至 7&times;7</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Flatten</span>
+        <span class="layer-detail">展平为 3136 维向量</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Dense + ReLU</span>
+        <span class="layer-detail">units=128, activation=ReLU</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Dropout</span>
+        <span class="layer-detail">rate=0.5 &mdash; 随机失活防止过拟合</span>
+      </div>
+      <div class="arch-arrow">&darr;</div>
+      <div class="arch-layer">
+        <span class="layer-name">Dense + Softmax</span>
+        <span class="layer-detail">units=10 &mdash; 输出 0~9 概率分布</span>
+      </div>
+    </div>
+    <div style="margin-top: 20px;">
+      <div class="table-wrap">
+        <table>
+          <tr><th>配置项</th><th>值</th></tr>
+          <tr><td>优化器</td><td><code>Adam(learning_rate=1e-3)</code></td></tr>
+          <tr><td>损失函数</td><td><code>categorical_crossentropy</code></td></tr>
+          <tr><td>Batch Size</td><td><code>64</code></td></tr>
+          <tr><td>Epochs</td><td><code>20</code>（EarlyStopping 可提前终止）</td></tr>
+          <tr><td>EarlyStopping</td><td><code>patience=5, restore_best_weights=True</code></td></tr>
+          <tr><td>ReduceLROnPlateau</td><td><code>factor=0.5, patience=3, min_lr=1e-6</code></td></tr>
+          <tr><td>ModelCheckpoint</td><td><code>monitor=val_accuracy, save_best_only=True</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Image Preprocessing Pipeline -->
+  <section>
+    <h2 class="section-title">图像预处理流水线</h2>
+    <p class="section-desc">从原始图片到模型输入，7 步智能处理，适配多种真实场景</p>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-icon">&#128247;</div>
+        <h4>读取图像</h4>
+        <p>cv2.imread / 画布数组</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-icon">&#127753;</div>
+        <h4>灰度 + 去噪</h4>
+        <p>BGR→Gray, GaussianBlur 3&times;3</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-icon">&#9881;</div>
+        <h4>OTSU 二值化</h4>
+        <p>自动阈值分割</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">4</div>
+        <div class="step-icon">&#128260;</div>
+        <h4>背景判断</h4>
+        <p>四角均值检测，自动反转</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">5</div>
+        <div class="step-icon">&#9986;</div>
+        <h4>去横线</h4>
+        <p>形态学开运算 15&times;1 核</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">6</div>
+        <div class="step-icon">&#128270;</div>
+        <h4>轮廓裁剪</h4>
+        <p>最大轮廓 ROI 提取</p>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">7</div>
+        <div class="step-icon">&#128207;</div>
+        <h4>缩放居中</h4>
+        <p>20&times;20 + pad 至 28&times;28</p>
+      </div>
+    </div>
+    <div style="margin-top: 20px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--text-muted);">
+      <strong style="color: var(--text);">核心亮点：</strong>图片模式额外执行<strong style="color: var(--accent-2);">形态学去横线</strong>（15&times;1 矩形核开运算去除水平线 + 3&times;3 椭圆核闭运算修复断裂），有效处理作业本横线干扰；画布模式跳过去横线步骤，保持手写笔迹完整性。
+    </div>
+  </section>
+
+  <!-- Data Augmentation -->
+  <section>
+    <h2 class="section-title">数据增强策略</h2>
+    <p class="section-desc">ImageDataGenerator 在训练时实时增强，提升模型泛化能力</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>增强方式</th><th>参数</th><th>说明</th></tr>
+        <tr><td>随机旋转</td><td><code>rotation_range=10</code></td><td>顺时针/逆时针最多 10 度</td></tr>
+        <tr><td>水平平移</td><td><code>width_shift_range=0.1</code></td><td>最多平移 10% 图像宽度</td></tr>
+        <tr><td>垂直平移</td><td><code>height_shift_range=0.1</code></td><td>最多平移 10% 图像高度</td></tr>
+        <tr><td>随机缩放</td><td><code>zoom_range=0.1</code></td><td>缩放范围 [0.9, 1.1]</td></tr>
+        <tr><td>剪切变换</td><td><code>shear_range=0.1</code></td><td>剪切强度 0.1</td></tr>
+        <tr><td>填充方式</td><td><code>fill_mode='constant', cval=0</code></td><td>黑色填充空出区域</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- Correction Database -->
+  <section>
+    <h2 class="section-title">用户纠错与增量学习</h2>
+    <p class="section-desc">识别错误时按 S 键保存正确标签，积累纠错样本用于后续再训练</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">&#128190;</div>
+        <h3>SQLite 持久化存储</h3>
+        <p>纠错样本以 <code>pickle</code> 序列化为 BLOB 存入 <code>mnist_corrections.db</code>，每条记录包含图像张量 + 正确标签。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128221;</div>
+        <h3>交互式纠错流程</h3>
+        <p>画布识别后按 S 键，程序显示当前预测结果，用户输入正确数字（0-9），自动保存到数据库。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128260;</div>
+        <h3>增量数据加载</h3>
+        <p><code>load_corrections()</code> 从数据库读取所有纠错样本，与 MNIST 训练集合并后参与下一轮训练。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Start -->
+  <section>
+    <h2 class="section-title">快速开始</h2>
+    <p class="section-desc">三步运行：安装依赖 → 下载模型 → 启动程序</p>
+    <div class="code-block">
+<span class="comment"># 1. 克隆仓库</span>
+<span class="prompt">$</span> git clone https://github.com/ICAC-9527/handwrite-recognition.git
+<span class="prompt">$</span> <span class="keyword">cd</span> handwrite-recognition
+
+<span class="comment"># 2. 安装依赖</span>
+<span class="prompt">$</span> pip install tensorflow opencv-python numpy
+
+<span class="comment"># 3. 首次运行：选择模式 3 训练模型（约5分钟）</span>
+<span class="prompt">$</span> python main.py
+
+<span class="comment">#    后续运行：选择模式 1（批量识别）或 2（手写画布）</span>
+<span class="prompt">$</span> python main.py
+<span class="func">  1</span> - 批量识别图片（支持白底/黑底自动适应+去横线）
+<span class="func">  2</span> - 手写数字识别（黑背景，白笔画）
+<span class="func">  3</span> - 重新训练模型（几分钟完成）
+    </div>
+  </section>
+
+  <!-- Project Structure -->
+  <section>
+    <h2 class="section-title">项目结构</h2>
+    <p class="section-desc">单文件架构，核心逻辑清晰组织</p>
+    <div class="code-block">
+handwrite-recognition/
+&boxvr;&nbsp;&nbsp; main.py                          <span class="comment"># 主程序入口（训练 + 识别 + 纠错）</span>
+&boxvr;&nbsp;&nbsp; mnist_high_accuracy_model.h5       <span class="comment"># 训练好的 Keras 模型文件（自动生成）</span>
+&boxvr;&nbsp;&nbsp; mnist_corrections.db              <span class="comment"># 用户纠错样本数据库（自动生成）</span>
+&boxvr;&nbsp;&nbsp; num_recognize/                    <span class="comment"># 批量识别图片存放文件夹</span>
+&boxur;&nbsp;&nbsp;&nbsp; &boxvr;&nbsp;&nbsp; digit1.jpg
+    &boxvr;&nbsp;&nbsp; digit2.png
+    &boxur;&nbsp;&nbsp; ...
+    </div>
+  </section>
+
+  <!-- Tech stack -->
+  <section>
+    <h2 class="section-title">技术栈</h2>
+    <p class="section-desc">项目使用的全部核心技术</p>
+    <div class="tech-grid">
+      <span class="tech-tag">Python<span class="tag-desc">主语言</span></span>
+      <span class="tech-tag">TensorFlow / Keras<span class="tag-desc">深度学习框架</span></span>
+      <span class="tech-tag">OpenCV<span class="tag-desc">图像处理</span></span>
+      <span class="tech-tag">NumPy<span class="tag-desc">数组运算</span></span>
+      <span class="tech-tag">SQLite3<span class="tag-desc">纠错数据库</span></span>
+      <span class="tech-tag">Pickle<span class="tag-desc">张量序列化</span></span>
+      <span class="tech-tag">MNIST<span class="tag-desc">训练数据集</span></span>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>智能手写数字识别系统 &mdash; <a href="https://github.com/ICAC-9527/handwrite-recognition" target="_blank">ICAC-9527</a></p>
+    <p style="margin-top: 8px;">Powered by TensorFlow + OpenCV + MNIST</p>
+  </footer>
+</div>
+
+</body>
+</html>
